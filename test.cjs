@@ -1,0 +1,13 @@
+const fs=require("fs"),vm=require("vm"),assert=require("assert");
+const html=fs.readFileSync(__dirname+"/index.html","utf8");
+const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(a=>a[1]);
+for (const s of scripts) new vm.Script(s);
+const context=vm.createContext({});vm.runInContext(scripts[0],context);
+let n=0;const t=(code,want)=>{assert.deepStrictEqual(JSON.parse(JSON.stringify(vm.runInContext(code,context))),want);n++};
+t('parseValue("150K")',150000);t('parseValue("1,5M")',1500000);t('parseValue("2 B")',2000000000);t('parseValue("0")',0);
+for(const value of ["","-2","Infinity","NaN","x","1e10","1.2.3","9999T"])t('parseValue('+JSON.stringify(value)+')',null);
+t('parseQty("999")',999);for(const v of ["0","-1","1.5","1000",""])t('parseQty('+JSON.stringify(v)+')',null);
+t('calculateSide([{name:"a",value:"1M",qty:"2"}]).total',2000000);t('calculateSide([blank()]).filled',0);t('calculateSide([{name:"a",value:"x",qty:"2"}]).invalid.length',1);t('calculateSide([{name:"a",value:"1000T",qty:"999"}]).overflow',true);
+const v=(g,r)=>'verdict(calculateSide([{name:"a",value:"'+g+'",qty:"1"}]),calculateSide([{name:"b",value:"'+r+'",qty:"1"}]))';
+t(v("100","120")+".tone","win");t(v("100","80")+".tone","loss");t(v("100","105")+".tone","fair");t(v("100","95")+".tone","fair");t(v("100","94")+".tone","loss");t(v("0","1")+".tone","win");t(v("0","1")+".percent",null);t(v("0","0")+".tone","fair");t('verdict(calculateSide([blank()]),calculateSide([blank()]))',null);t('normalizeSaved({give:[],receive:[]})',null);
+console.log(n+" tests passed; all JavaScript parsed.");
