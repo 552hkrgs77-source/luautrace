@@ -1,27 +1,105 @@
-# Value Brainrot
+# LuauTrace
 
-A free, offline-friendly trade comparison tool for Roblox players. It uses manually entered estimates, rather than a live market feed. It is not affiliated with Roblox or any game.
+**Reproducible state-machine testing for Luau game systems.**
+
+A failed randomized test should give a developer a small sequence they can replay, not an unexplained stack trace after thousands of actions. LuauTrace generates deterministic event sequences, checks application invariants, minimizes failing sequences and serializes counterexamples for regression tests. It has no runtime dependencies beyond Luau.
+
+## Quick start
+
+Install the official [Luau command-line tools](https://github.com/luau-lang/luau/releases). The project was tested with Luau 0.751. From the project root:
+
+```sh
+bash scripts/check.sh
+luau examples/demo.luau
+```
+
+With a local tool installation, supply absolute paths:
+```sh
+LUAU=/path/to/luau LUAU_ANALYZE=/path/to/luau-analyze bash scripts/check.sh
+```
+
+Or run the commands directly on Windows:
+```powershell
+luau-analyze src/LuauTrace.luau examples/Ledger.luau examples/LedgerSpec.luau examples/Lease.luau examples/LeaseSpec.luau examples/demo.luau tests/run.luau
+luau tests/run.luau
+luau examples/demo.luau
+```
+
+### What a counterexample looks like
+
+Real output from the included intentionally broken ledger implementation:
+
+```text
+Healthy ledger: 1000 generated scenarios, 100000 operations
+Injected regression: balance_conservation (seed 1, original 13 steps, reduced 2 steps)
+LT1
+purchase    1    4
+purchase    1    4
+Counterexample reproduced against mutant; fixed version passes.
+```
+
+The actual export uses tabs. The second example reproduces a delayed completion accidentally accepted after a lease expires and is reacquired.
+
+## Usage
+
+Copy `src/LuauTrace.luau` into a project. With the CLI, require the module relative to your test file. In Roblox Studio, create a ModuleScript named LuauTrace, paste that file's contents, and require the ModuleScript from a **test-only** script. Do not run randomized tests on production servers or persistent player data.
+
+```luau
+local Trace = require("./src/LuauTrace")
+local spec = {
+    init = function()
+        return {count = 0}
+    end,
+    generate = function(rng, index)
+        return {op = "add", args = {rng:next(-4, 4)}}
+    end,
+    step = function(state, event)
+        state.count = math.max(0, state.count + event.args[1])
+        if state.count < 0 then
+            return "negative_count"
+        end
+        return nil
+    end,
+}
+local report = Trace.run(spec, {
+    seed = 42, trials = 500, length = 50, shrinkBudget = 500,
+})
+if report.failure then
+    print(report.failure.code)
+    print(Trace.encode(report.minimal))
+    error("State-machine test failed")
+end
+print(report.seeds, report.events)
+```
 
 ## Features
-- Compare two offers with quantities, compact values (K/M/B/T), and WIN / FAIR / LOSS.
-- Keep a personal, searchable item catalog and reuse values in either offer.
-- Save and restore completed comparisons in a local history.
-- Export and import a versioned JSON backup. Invalid data is rejected before changing the current state.
-- Runs without a backend, network requests, registration, Roblox credentials, or installation.
 
-## Run locally
-Open index.html in a modern browser. All styles, scripts, and calculation logic are bundled into the single file. Browser storage is used where available; export backups to transfer your data or preserve it across browsers.
+- Seeded portable integer PRNG with rejection sampling.
+- Generic typed state-machine interface, deterministic replay and early failure.
+- Bounded deletion-based counterexample minimization; retains the same failure code.
+- Strict versioned text codec; no execution of code in imported traces.
+- Independent reference models for idempotent purchases and expiring leases.
+- Tests covering corruption, counterexamples, state isolation, reproducibility, bounds and injected regressions.
+- No network, external service, Roblox credentials or runtime dependency.
 
-Example items and values are explicitly fictional. The user's estimates must be in the same unit. FAIR means the difference is within 5% of the total value offered; the tool does not verify market demand or item authenticity.
+## Project layout
 
-## Verify the logic
-With Node.js installed, run npm test (or node test.cjs). No dependencies are required. The tests exercise numeric parsing, zero and overflow boundaries, quantities, verdicts, catalog rules, history snapshots and backup validation. UI behavior is checked independently in the browser.
+| Path | Purpose |
+| --- | --- |
+| `src/LuauTrace.luau` | Portable strict-typed core |
+| `examples/Ledger*.luau` | Idempotent purchase example and independent model |
+| `examples/Lease*.luau` | Expiration, fencing and stale completion example |
+| `examples/demo.luau` | Working command-line demonstration |
+| `tests/run.luau` | Automated regression tests |
+| `docs/API.md` | API contract and limits |
+| `scripts/check.sh` | Single command type checking, tests and demonstration |
 
-## Data and privacy
-The app stores at most 100 catalog entries and 30 saved trades in your browser and does not upload data. Exported JSON contains the entries and trades you choose to save. Keep exports private if they contain private notes or names. A replacement import requires confirmation.
+## Verified status (v0.1.0)
 
-## Contributing
-See CONTRIBUTING.md. Real fixes, new tests, accessibility improvements and localization are welcome. Avoid unverifiable price data, fake popularity claims, requests for credentials, and automated contribution spam.
+30 automated tests passed under Luau CLI 0.751. The suite includes two 1,000-seed model-based campaigns of 100 actions each (200,000 generated operations combined); seed runs are not claimed to be unique test cases. The intentionally injected bugs are detected and their reduced traces replay against the broken version and pass against the corrected version. These are CLI checks of pure logic, not Roblox Studio integration tests, simulations of real Roblox networking or proofs of correctness.
+
+The framework is an early independent project. No external adoption or production readiness is claimed. Contributions and reproducible bug reports are welcome.
 
 ## License
-MIT. See LICENSE. The project was developed with AI assistance; its behavior and limitations are documented rather than claiming any external adoption.
+
+MIT. See [LICENSE](LICENSE).

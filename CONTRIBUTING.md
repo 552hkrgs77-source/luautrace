@@ -1,11 +1,7 @@
-# Contributing to Value Brainrot
+# Contributing to LuauTrace
 
-We welcome meaningful improvements, especially reproducible bug fixes, accessibility and mobile improvements, better backup validation, and translations.
+Start by running `bash scripts/check.sh` with the official Luau CLI and analyzer on PATH. Report the Luau version, failing trace, expected invariant and actual output. Remove private IDs and application data before sharing a trace.
 
-1. Reproduce the issue or describe the proposed change.
-2. Keep the scope small and include a test when modifying the calculation or data validation.
-3. Run npm test locally. For interface changes, check both desktop and mobile layouts, keyboard navigation, and input errors.
-4. Explain what you tested and what remains unverified. Do not invent market values or contribution statistics.
-5. Keep the application local-first. Never introduce Roblox sign-in, tokens, cookies, or unwanted external services.
+For code changes, add a deterministic regression case to `tests/run.luau`; demonstrate that it fails against the old implementation and passes with your fix. Keep the core dependency-free, strict typed, and usable as a standalone Roblox ModuleScript. Do not require live game credentials, network access, production data or community metrics. For API changes, update `docs/API.md` and provide an example.
 
-No real trades or credentials are required to test the application. Use explicitly fictional example data. The MIT license applies to accepted contributions.
+The project accepts contributions under the MIT license. Keep third-party code and assets under compatible terms with proper attribution.
