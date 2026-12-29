@@ -1,17 +1,27 @@
-# Value Brainrot V2
+# Value Brainrot
 
-Prototype indépendant de calculateur de trades Roblox, en HTML/CSS/JavaScript sans dépendances. Les valeurs d'objets sont saisies manuellement : aucun cours réel n'est fourni. Le résultat est une comparaison arithmétique, pas une garantie de la valeur d'un objet.
+A free, offline-friendly trade comparison tool for Roblox players. It uses manually entered estimates, rather than a live market feed. It is not affiliated with Roblox or any game.
 
-## Utilisation
-Ouvrir index.html dans un navigateur. Ajouter les objets de chaque côté, leur valeur unitaire (ex. 150K, 1,5M, 2B), et leur quantité. WIN = valeur reçue supérieure ; FAIR = différence à ±5 % du total donné ; LOSS = valeur reçue inférieure. Les entrées invalides empêchent le verdict. L'exemple est explicitement fictif.
+## Features
+- Compare two offers with quantities, compact values (K/M/B/T), and WIN / FAIR / LOSS.
+- Keep a personal, searchable item catalog and reuse values in either offer.
+- Save and restore completed comparisons in a local history.
+- Export and import a versioned JSON backup. Invalid data is rejected before changing the current state.
+- Runs without a backend, network requests, registration, Roblox credentials, or installation.
 
-## Données
-Aucun serveur, compte, raccourci, identifiant Roblox ni installation. Données enregistrées localement dans le navigateur, si disponible. Réinitialisation possible.
+## Run locally
+Open index.html in a modern browser. All styles, scripts, and calculation logic are bundled into the single file. Browser storage is used where available; export backups to transfer your data or preserve it across browsers.
 
-Ce prototype n'est ni affilié à Roblox ni un remplacement déjà publié du dépôt initial. Les valeurs réelles resteraient à vérifier avant de créer un catalogue live.
+Example items and values are explicitly fictional. The user's estimates must be in the same unit. FAIR means the difference is within 5% of the total value offered; the tool does not verify market demand or item authenticity.
 
-## Tests
-Exécuter node test.cjs avec Node.js (aucune dépendance à installer). 32 cas de validation du calcul manuel, des formats de valeurs, des quantités et des verdicts.
+## Verify the logic
+With Node.js installed, run npm test (or node test.cjs). No dependencies are required. The tests exercise numeric parsing, zero and overflow boundaries, quantities, verdicts, catalog rules, history snapshots and backup validation. UI behavior is checked independently in the browser.
 
-## Status / English
-An AI-assisted, browser-only Roblox trade value calculator. Manual values, local browser storage, no account integration or live price feed. This is a working prototype, not a market-data service.
+## Data and privacy
+The app stores at most 100 catalog entries and 30 saved trades in your browser and does not upload data. Exported JSON contains the entries and trades you choose to save. Keep exports private if they contain private notes or names. A replacement import requires confirmation.
+
+## Contributing
+See CONTRIBUTING.md. Real fixes, new tests, accessibility improvements and localization are welcome. Avoid unverifiable price data, fake popularity claims, requests for credentials, and automated contribution spam.
+
+## License
+MIT. See LICENSE. The project was developed with AI assistance; its behavior and limitations are documented rather than claiming any external adoption.
